@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi de MMX</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&family=Staatliches&display=swap">
+<style>
+:root{--fond:#000;--carte:rgba(26,26,26,.8);--trait:rgba(255,255,255,.18);--texte:#fff;--doux:#cfcece;--sonde:#f5521e;--terre:#124cb4;--mars:#f5521e;--ok:#fff;color-scheme:dark;
+--titre:din-2014,Barlow,"Noto Sans JP",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--texte);font:15px/1.6 "Noto Sans JP","Helvetica Neue",Helvetica,Arial,sans-serif;background:var(--fond);min-height:100vh}
+#ciel{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+main{max-width:1080px;margin:auto;padding:28px 16px 56px;display:grid;gap:18px}
+h1,h2,.chiffre{font-family:var(--titre)}
+h1{margin:0;font-size:clamp(2.2rem,7vw,4rem);line-height:1.02;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--mars)}
+h2{margin:0 0 12px;font-size:1.15rem;font-weight:500}
+p{margin:6px 0}.doux{color:var(--doux);font-size:.88rem}
+.badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--trait);border-radius:99px;padding:5px 13px;font-size:.82rem;margin-bottom:14px}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);flex:none}
+.badge.calcul i{background:var(--sonde);box-shadow:0 0 10px var(--sonde)}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:18px;padding:18px;min-width:0}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:end;padding:12px 0}
+.hero>div{min-width:0}
+.grand{font:700 clamp(2.6rem,8vw,4.6rem)/1 var(--titre);color:var(--sonde);font-variant-numeric:tabular-nums}
+.stats{display:flex;flex-wrap:wrap;gap:1px;background:var(--trait);border:1px solid var(--trait);border-radius:18px;overflow:hidden}
+.stats div{flex:1 1 150px;background:#1a1a1a;padding:14px 16px;color:var(--doux);font-size:.84rem}
+.stats b{display:block;color:var(--texte);font:500 1.35rem var(--titre);font-variant-numeric:tabular-nums}
+#c{width:100%;aspect-ratio:16/10;display:block}
+.ligne{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input[type=range]{flex:1;min-width:150px;accent-color:var(--sonde)}
+button{background:var(--sonde);color:#000;border:0;border-radius:99px;padding:8px 18px;font:500 .9rem var(--titre);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--texte);outline-offset:3px}
+.radio{position:relative;height:34px;margin:6px 0}
+.radio::before{content:"";position:absolute;left:0;right:0;top:16px;border-top:2px dashed var(--trait)}
+#onde{position:absolute;top:11px;width:12px;height:12px;border-radius:50%;background:var(--sonde);box-shadow:0 0 14px 3px var(--sonde)}
+.bouts{display:flex;justify-content:space-between;font-size:.82rem;color:var(--doux)}
+.pct{font:700 clamp(2rem,6vw,3.2rem)/1.1 var(--titre);font-variant-numeric:tabular-nums}
+.barre{position:relative;height:22px;background:#1a1a1a;border:1px solid var(--trait);border-radius:99px;margin:16px 0 10px}
+#rempli{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--terre),var(--sonde));background-size:var(--plein,100%) 100%;position:relative;overflow:hidden}
+#rempli::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 10px,rgba(255,255,255,.28) 10px 18px);animation:defile 1.2s linear infinite}
+@keyframes defile{to{transform:translateX(19.9px)}}
+.cran{position:absolute;top:2px;bottom:2px;width:2px;background:var(--doux);opacity:.6}
+ol{list-style:none;padding:0;margin:0}
+li{position:relative;padding:0 0 16px 26px}
+li::before{content:"";position:absolute;left:0;top:6px;width:11px;height:11px;border-radius:50%;border:2px solid var(--doux)}
+li:not(:last-child)::after{content:"";position:absolute;left:5px;top:20px;bottom:0;width:1px;background:var(--trait)}
+li.fait::before{background:var(--ok);border-color:var(--ok)}
+li.suivant::before{border-color:var(--sonde);box-shadow:0 0 10px var(--sonde)}
+li span{display:block;color:var(--doux);font-size:.82rem}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.deux>*{min-width:0}
+@media(max-width:700px){.hero,.deux{grid-template-columns:1fr}#c{aspect-ratio:1}}
+@media(prefers-reduced-motion:reduce){#rempli::after{animation:none}}
+html{scroll-behavior:smooth}
+nav{position:sticky;top:0;z-index:5;background:rgba(26,26,26,.8);border-bottom:1px solid var(--trait)}
+nav div{max-width:1080px;margin:auto;padding:12px 16px;display:flex;gap:22px;flex-wrap:wrap;align-items:center;font:500 .85rem var(--titre);letter-spacing:.08em}
+nav a{color:var(--texte);text-decoration:none}nav a:first-child{margin-right:auto;font-weight:700;font-size:1.05rem}nav a:hover{color:var(--mars)}
+.tete{text-align:center;margin:30px 0 2px}
+.tete h2{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:700;letter-spacing:.06em;margin:0}
+.tete p{color:var(--doux);font-size:.85rem;margin:0}
+.tete::after{content:"";display:block;width:44px;height:3px;background:var(--mars);margin:10px auto 0}
+.statut{display:inline-flex;gap:14px;border:1px solid var(--trait);padding:8px 16px;margin-top:10px;font:500 .9rem var(--titre);letter-spacing:.06em;flex-wrap:wrap}
+.statut b{color:var(--mars)}
+section,header{scroll-margin-top:60px}
+#etapes{counter-reset:e}
+#etapes li{counter-increment:e;display:flex;gap:18px;align-items:center;padding:12px 0;border-bottom:1px solid var(--trait)}
+#etapes li::before{content:counter(e,decimal-leading-zero);position:static;width:auto;height:auto;border:0;background:none;box-shadow:none;font:700 1.6rem var(--titre);color:var(--doux)}
+#etapes li::after{content:none}
+#etapes li.fait::before{color:var(--ok);background:none}
+#etapes li.suivant::before{color:var(--mars);box-shadow:none}
+footer{text-align:center;display:grid;gap:8px}
+footer a{color:var(--terre)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Charte relevée sur mmx.jaxa.jp */
+h1,.tete h2,nav a:first-child{font-family:Staatliches,"IBM Plex Mono",sans-serif;font-weight:400}
+h1{letter-spacing:.01em}
+.doux,.badge,.tete p,.stats div,#etapes li span,.bouts{font-family:"IBM Plex Mono",monospace}
+.stats b{font-family:var(--titre)}
+.badge i{background:var(--sonde);box-shadow:0 0 10px var(--sonde)}
+.badge.calcul i{background:#b3b3b3;box-shadow:none}
+#etapes li.fait::before{color:#fff}
+footer a{color:#fff}
+</style>
+</head>
+<body>
+<canvas id="ciel" aria-hidden="true"></canvas>
+<nav><div><a href="#top">MMX SUIVI</a><a href="#live">LIVE</a><a href="#voyage">TRAJECTORY</a><a href="#schedule">SCHEDULE</a><a href="#progress">PROGRESS</a></div></nav>
+<main id="top">
+<header class="hero">
+<div>
+<div class="badge" id="badge"><i></i><span id="source">Chargement…</span></div>
+<h1>Cap sur<br><em>Phobos</em></h1>
+<p>La sonde japonaise de la JAXA doit se poser sur une lune de Mars, y prélever de la poussière et la rapporter sur Terre.</p>
+<div class="statut"><span>LANCEMENT <b>RÉUSSI</b></span><span>19.10.2026</span></div>
+</div>
+<div>
+<p class="doux">Distance actuelle de la Terre</p>
+<div class="grand" id="dT">…</div>
+<p class="doux">kilomètres</p>
+</div>
+</header>
+
+<header class="tete" id="live"><h2>LIVE DATA</h2><p>Données en direct</p></header>
+<section class="stats">
+<div>Distance du Soleil<b id="dS"></b></div>
+<div>Vitesse autour du Soleil<b id="v"></b></div>
+<div>Distance de Mars<b id="dM"></b></div>
+<div>Depuis le lancement<b id="age"></b></div>
+<div>Phase<b id="phase"></b></div>
+</section>
+
+<header class="tete" id="voyage"><h2>TRAJECTORY</h2><p>Le voyage, vu de dessus</p></header>
+<section class="carte">
+<canvas id="c" aria-label="Schéma du Soleil, de la Terre, de Mars et de la trajectoire de MMX"></canvas>
+<div class="ligne">
+<input type="range" id="t" min="0" max="1000" aria-label="Voyager dans le temps">
+<button id="now">Revenir au direct</button>
+</div>
+<p class="doux" id="horloge"></p>
+<p class="doux">Trait plein : aller. Pointillés : retour. Les tailles des astres ne sont pas à l'échelle.</p>
+</section>
+
+<section class="carte">
+<h2>Un message radio de la sonde met <span id="delai">…</span></h2>
+<div class="radio"><div id="onde"></div></div>
+<div class="bouts"><span>MMX</span><span>Terre</span></div>
+</section>
+
+<header class="tete" id="schedule"><h2>SCHEDULE</h2><p>Les étapes de la mission</p></header>
+<section class="carte"><ol id="etapes"></ol></section>
+<header class="tete" id="progress"><h2>PROGRESS</h2><p>Ce qu'il reste à parcourir</p></header>
+<section class="carte">
+<p class="doux">Mission restante</p>
+<div class="pct" id="reste"></div>
+<div class="barre" role="progressbar" id="pb" aria-label="Avancement de la mission" aria-valuemin="0" aria-valuemax="100"><div id="rempli"></div></div>
+<p class="doux" id="faitTxt"></p>
+<p class="doux">Fin de mission prise au 1er juillet 2031. Les traits sur la barre marquent les étapes.</p>
+</section>
+<footer>
+<p class="doux">Positions : service <a href="https://ssd.jpl.nasa.gov/horizons/" style="color:var(--terre)">JPL Horizons</a> de la NASA pour la période qu'il publie, calcul d'orbite au-delà. Planètes calculées à partir de leurs éléments orbitaux. Dates des étapes : calendrier prévisionnel.</p>
+<p class="doux">Site personnel non officiel, sans lien avec la JAXA.</p>
+<p><a href="#top">Page Top ↑</a></p>
+</footer>
+</main>
+
+<script>
+const JOUR=86400000, UA=149597870.7, MU=1.32712440018e11, RAD=Math.PI/180;
+const LANCEMENT=Date.UTC(2026,9,19,19,41), ARRIVEE=Date.UTC(2027,7,15),
+      DEPART=Date.UTC(2030,10,15), RETOUR=Date.UTC(2031,6,1);
+
+// Éléments orbitaux J2000 (approximation JPL) : [a, e, i, L, périhélie, noeud] puis variation par siècle
+const TERRE=[[1.00000261,.01671123,-.00001531,100.46457166,102.93768193,0],[.00000562,-.00004392,-.01294668,35999.37244981,.32327364,0]];
+const MARS=[[1.52371034,.0933941,1.84969142,-4.55343205,-23.94362959,49.55953891],[.00001847,.00007882,-.00813131,19140.30268499,.44441088,-.29257343]];
+
+// Position (km) d'une planète à la date ms
+function planete(el,ms){
+  const T=(ms/JOUR+2440587.5-2451545)/36525;
+  const [a,e,i,L,wp,O]=el[0].map((x,k)=>x+el[1][k]*T);
+  const M=((L-wp)%360)*RAD; let E=M;
+  for(let k=0;k<8;k++) E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
+  const x=a*(Math.cos(E)-e), y=a*Math.sqrt(1-e*e)*Math.sin(E);
+  const w=(wp-O)*RAD, o=O*RAD, ci=Math.cos(i*RAD), si=Math.sin(i*RAD);
+  const cw=Math.cos(w), sw=Math.sin(w), co=Math.cos(o), so=Math.sin(o);
+  return [(cw*co-sw*so*ci)*x+(-sw*co-cw*so*ci)*y,
+          (cw*so+sw*co*ci)*x+(-sw*so+cw*co*ci)*y,
+          sw*si*x+cw*si*y].map(u=>u*UA);
+}
+const norme=v=>Math.hypot(...v);
+const moins=(a,b)=>a.map((x,k)=>x-b[k]);
+function stumpff(z){
+  if(z>1e-6){const s=Math.sqrt(z);return[(1-Math.cos(s))/z,(s-Math.sin(s))/(s*z)]}
+  if(z<-1e-6){const s=Math.sqrt(-z);return[(Math.cosh(s)-1)/-z,(Math.sinh(s)-s)/(-z*s)]}
+  return[.5,1/6];
+}
+// Problème de Lambert : vitesse au départ pour aller de r1 à r2 en dt secondes
+function lambert(r1,r2,dt){
+  const n1=norme(r1), n2=norme(r2);
+  const cos=(r1[0]*r2[0]+r1[1]*r2[1]+r1[2]*r2[2])/(n1*n2);
+  let angle=Math.acos(cos);
+  if(r1[0]*r2[1]-r1[1]*r2[0]<0) angle=2*Math.PI-angle;
+  const A=Math.sin(angle)*Math.sqrt(n1*n2/(1-cos));
+  let bas=-4*Math.PI*Math.PI, haut=4*Math.PI*Math.PI, y;
+  for(let k=0;k<100;k++){
+    const z=(bas+haut)/2, [C,S]=stumpff(z);
+    y=n1+n2+A*(z*S-1)/Math.sqrt(C);
+    if(y<0){bas=z;continue}
+    const t=(Math.pow(y/C,1.5)*S+A*Math.sqrt(y))/Math.sqrt(MU);
+    if(t<dt) bas=z; else haut=z;
+  }
+  const f=1-y/n1, g=A*Math.sqrt(y/MU);
+  return r2.map((x,k)=>(x-f*r1[k])/g);
+}
+// Position et vitesse après dt secondes sur une orbite autour du Soleil
+function propage(r0,v0,dt){
+  const n=norme(r0), vr=(r0[0]*v0[0]+r0[1]*v0[1]+r0[2]*v0[2])/n;
+  const alpha=2/n-norme(v0)**2/MU;
+  let x=Math.sqrt(MU)*Math.abs(alpha)*dt, C,S,z;
+  for(let k=0;k<50;k++){
+    z=alpha*x*x;[C,S]=stumpff(z);
+    const F=n*vr/Math.sqrt(MU)*x*x*C+(1-alpha*n)*x**3*S+n*x-Math.sqrt(MU)*dt;
+    const d=n*vr/Math.sqrt(MU)*x*(1-z*S)+(1-alpha*n)*x*x*C+n;
+    x-=F/d; if(Math.abs(F/d)<1e-7) break;
+  }
+  z=alpha*x*x;[C,S]=stumpff(z);
+  const f=1-x*x/n*C, g=dt-x**3*S/Math.sqrt(MU);
+  return r0.map((u,k)=>f*u+g*v0[k]);
+}
+function trajet(t0,t1,de,vers){
+  const r0=planete(de,t0), v0=lambert(r0,planete(vers,t1),(t1-t0)/1000);
+  return ms=>propage(r0,v0,(ms-t0)/1000);
+}
+const aller=trajet(LANCEMENT,ARRIVEE,TERRE,MARS), retour=trajet(DEPART,RETOUR,MARS,TERRE);
+function sonde(ms){
+  if(ms<=LANCEMENT) return planete(TERRE,ms);
+  if(ms<ARRIVEE) return aller(ms);
+  if(ms<=DEPART) return planete(MARS,ms);
+  if(ms<RETOUR) return retour(ms);
+  return planete(TERRE,ms);
+}
+
+const SECOURS={"releve":"2026-12-27T19:20:00Z","points":[[2461334.5,132169368.631,68462258.173,35220.36,-16.577183,28.7952908,0.3445442],[2461348.5,108605856.277,100721100.262,417910.222,-22.3340486,24.4060433,0.3044517],[2461362.5,78651597.213,126965593.586,769126.906,-26.9321803,18.7988597,0.2738203],[2461376.5,44142363.451,145868654.268,1074919.205,-29.828365,12.373884,0.2298985],[2461390.5,7206108.783,156828536.373,1321811.982,-30.9593211,5.7664725,0.1773395],[2461404.5,-30119012.036,159961703.658,1502594.878,-30.5187751,-0.4933032,0.1214126],[2461418.5,-66123539.254,155916883.349,1615928.004,-28.8353426,-6.0604306,0.0664142]]};
+const ETAPES=[[LANCEMENT,"19 octobre 2026","Lancement depuis Tanegashima"],
+ [ARRIVEE,"août 2027","Arrivée autour de Mars"],
+ [Date.UTC(2027,8,15),"septembre 2027","Rapprochement avec Phobos"],
+ [Date.UTC(2028,11,15),"décembre 2028","Largage du rover Idefix"],
+ [Date.UTC(2029,5,1),"2029","Prélèvements sur Phobos"],
+ [DEPART,"novembre 2030","Départ de Mars"],
+ [RETOUR,"juillet 2031","Capsule récupérée en Australie"]];
+
+// ---------- Données réelles ----------
+let pts=[], releve, origine="", modele=sonde;
+const msDeJd=jd=>(jd-2440587.5)*JOUR-69184; // TDB vers UTC
+function charge(d,nom){
+  pts=d.points.map(p=>({t:msDeJd(p[0]),r:p.slice(1,4),v:p.slice(4,7)}));
+  releve=new Date(d.releve);origine=nom;
+}
+// Au-delà des données : orbite prolongée depuis le dernier point, recalée sur Mars à l'arrivée
+function position(ms){
+  const a=pts[0], z=pts[pts.length-1];
+  if(ms<=LANCEMENT) return planete(TERRE,ms);
+  if(ms<a.t){const u=(ms-LANCEMENT)/(a.t-LANCEMENT), p=propage(a.r,a.v,(ms-a.t)/1000), e=moins(planete(TERRE,LANCEMENT),propage(a.r,a.v,(LANCEMENT-a.t)/1000));return p.map((x,k)=>x+e[k]*(1-u))}
+  if(ms<=z.t){
+    let i=1;while(pts[i].t<ms)i++;
+    const p=pts[i-1],q=pts[i],h=(q.t-p.t)/1000,s=(ms-p.t)/(q.t-p.t),s2=s*s,s3=s2*s;
+    return p.r.map((x,k)=>(2*s3-3*s2+1)*x+(s3-2*s2+s)*h*p.v[k]+(-2*s3+3*s2)*q.r[k]+(s3-s2)*h*q.v[k]);
+  }
+  if(ms<ARRIVEE&&z.t<ARRIVEE){
+    const e=moins(planete(MARS,ARRIVEE),propage(z.r,z.v,(ARRIVEE-z.t)/1000)), u=((ms-z.t)/(ARRIVEE-z.t))**2;
+    return propage(z.r,z.v,(ms-z.t)/1000).map((x,k)=>x+e[k]*u);
+  }
+  return modele(ms);
+}
+const reel=ms=>ms>=pts[0].t&&ms<=pts[pts.length-1].t;
+
+async function horizons(fin){
+  const q={format:"text",COMMAND:"'MMX'",EPHEM_TYPE:"VECTORS",CENTER:"'500@10'",START_TIME:"'2026-10-21'",STOP_TIME:`'${fin}'`,STEP_SIZE:"'5d'",VEC_TABLE:"'2'",CSV_FORMAT:"'YES'",OUT_UNITS:"'KM-S'",OBJ_DATA:"'NO'"};
+  const txt=await (await fetch("https://ssd.jpl.nasa.gov/api/horizons.api?"+new URLSearchParams(q),{signal:AbortSignal.timeout(8000)})).text();
+  if(txt.includes("$$SOE")) return {releve:new Date().toISOString(),points:txt.split("$$SOE")[1].split("$$EOE")[0].trim().split("\n").map(l=>{const c=l.split(",");return [+c[0],...c.slice(2,8).map(Number)]})};
+  const m=txt.match(/after A\.D\. (\d{4})-([A-Z]{3})-(\d{2})/);
+  if(!m||fin!=="2031-07-01") throw new Error("réponse illisible");
+  const jour=new Date(Date.parse(`${m[3]} ${m[2]} ${m[1]} UTC`)-JOUR);
+  return horizons(jour.toISOString().slice(0,10));
+}
+async function actualise(){
+  // 1) JPL directement  2) data.json mis à jour par le script  3) relevé intégré
+  try{charge(await horizons("2031-07-01"),"JPL Horizons en direct")}
+  catch(e){
+    try{const d=await (await fetch("data.json",{cache:"no-store"})).json();if(new Date(d.releve)>=releve)charge(d,"JPL Horizons")}
+    catch(e2){}
+  }
+  maj();
+}
+
+// ---------- Affichage ----------
+const $=id=>document.getElementById(id);
+const nb=(x,d=0)=>x.toLocaleString("fr-FR",{maximumFractionDigits:d,minimumFractionDigits:d});
+const canvas=$("c"), g=canvas.getContext("2d"), curseur=$("t");
+let choisi=null, delaiS=56;
+
+function ciel(){
+  const c=$("ciel"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  let n=7;const h=()=>(n=(n*16807)%2147483647)/2147483647;
+  for(let k=0;k<c.width*c.height/5000;k++){x.fillStyle=`rgba(255,255,255,${.15+h()*.6})`;const s=h()<.05?2:1;x.fillRect(h()*c.width,h()*c.height,s,s)}
+}
+function dessine(ms){
+  const W=canvas.clientWidth,H=canvas.clientHeight,dpr=devicePixelRatio||1;
+  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const e=Math.min(W,H)/2/(1.8*UA), P=r=>[W/2+r[0]*e,H/2-r[1]*e];
+  function courbe(f,a,b,c,ep=1,tirets=[],lueur=0){
+    if(b<=a)return;
+    g.beginPath();g.setLineDash(tirets);g.strokeStyle=c;g.lineWidth=ep;g.shadowColor=c;g.shadowBlur=lueur;
+    for(let k=0;k<=240;k++){const p=P(f(a+(b-a)*k/240));k?g.lineTo(...p):g.moveTo(...p)}
+    g.stroke();g.setLineDash([]);g.shadowBlur=0;
+  }
+  function astre(r,c,t,nom,dy){
+    const [x,y]=P(r);g.fillStyle=c;g.shadowColor=c;g.shadowBlur=18;g.beginPath();g.arc(x,y,t,0,7);g.fill();g.shadowBlur=0;if(nom==="Terre")g.fillStyle="#fff";
+    g.font="500 13px 'IBM Plex Mono',monospace";g.textAlign="center";g.fillText(nom,x,y+dy);
+  }
+  courbe(t=>planete(TERRE,t),LANCEMENT,LANCEMENT+365.25*JOUR,"rgba(18,76,180,.9)");
+  courbe(t=>planete(MARS,t),LANCEMENT,LANCEMENT+687*JOUR,"rgba(245,82,30,.45)");
+  const ici=Math.min(Math.max(ms,LANCEMENT),ARRIVEE);
+  courbe(position,LANCEMENT,ici,"#f5521e",3,[],10);          // parcouru
+  courbe(position,ici,ARRIVEE,"rgba(245,82,30,.55)",2);    // à parcourir
+  courbe(modele,DEPART,RETOUR,"#b3b3b3",2,[5,6]);
+  astre([0,0,0],"#ffffff",13,"Soleil",30);
+  astre(planete(TERRE,ms),"#124cb4",8,"Terre",25);
+  astre(planete(MARS,ms),"#f5521e",7,"Mars",-14);
+  astre(position(ms),"#ffffff",4.5,"MMX",-13);
+}
+
+function maj(){
+  const ms=choisi??Date.now();
+  const r=position(ms), dT=norme(moins(r,planete(TERRE,ms)));
+  const vit=norme(moins(position(ms+600000),position(ms-600000)))/1200;
+  const enOrbite=ms>=ARRIVEE&&ms<=DEPART, fini=ms>=RETOUR, direct=reel(ms);
+  const date=d=>d.toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"});
+  $("badge").className="badge"+(direct?"":" calcul");
+  $("source").textContent=direct?origine+" · relevé du "+date(releve):"Estimation par calcul d'orbite";
+  $("horloge").textContent=(choisi?"Simulation au ":"En direct, ")+date(new Date(ms));
+  $("dT").textContent=nb(fini?0:dT);
+  $("dS").textContent=nb(norme(r)/1e6,2)+" M km";
+  $("dM").textContent=enOrbite?"En orbite":nb(norme(moins(r,planete(MARS,ms)))/1e6,1)+" M km";
+  $("v").textContent=fini?"—":nb(vit,2)+" km/s";
+  delaiS=Math.max(1,dT/299792.458);
+  $("delai").textContent=delaiS<60?nb(delaiS)+" secondes":Math.floor(delaiS/60)+" min "+Math.floor(delaiS%60)+" s";
+  $("age").textContent=nb(Math.max(0,Math.floor((ms-LANCEMENT)/JOUR)))+" jours";
+  $("phase").textContent=ms<ARRIVEE?"Voyage aller":enOrbite?"Autour de Mars":fini?"Terminée":"Voyage retour";
+  const pct=Math.min(100,Math.max(0,(ms-LANCEMENT)/(RETOUR-LANCEMENT)*100));
+  $("rempli").style.width=pct+"%";$("rempli").style.setProperty("--plein",$("pb").clientWidth+"px");
+  $("pb").setAttribute("aria-valuenow",pct.toFixed(1));
+  $("reste").textContent=nb(100-pct,4)+" %";
+  $("faitTxt").textContent=nb(pct,4)+" % accomplis, "+nb(Math.max(0,Math.ceil((RETOUR-ms)/JOUR)))+" jours restants.";
+  const suivant=ETAPES.findIndex(x=>x[0]>ms);
+  $("etapes").innerHTML=ETAPES.map((x,k)=>`<li class="${x[0]<=ms?"fait":k===suivant?"suivant":""}"><span>${x[1]}</span>${x[2]}</li>`).join("");
+  if(choisi===null) curseur.value=Math.round(pct*10);
+  dessine(ms);
+}
+// Le point lumineux met exactement le délai radio réel pour atteindre la Terre
+let depart=performance.now();
+(function onde(t){
+  let u=(t-depart)/(delaiS*1000);if(u>=1){depart=t;u=0}
+  $("onde").style.left=`calc(${Math.max(0,u)*100}% - ${Math.max(0,u)*12}px)`;
+  requestAnimationFrame(onde);
+})(depart);
+
+ETAPES.slice(1,-1).forEach(x=>{const d=document.createElement("span");d.className="cran";d.style.left=(x[0]-LANCEMENT)/(RETOUR-LANCEMENT)*100+"%";d.title=x[2];$("pb").append(d)});
+curseur.oninput=()=>{choisi=LANCEMENT+(RETOUR-LANCEMENT)*curseur.value/1000;maj()};
+$("now").onclick=()=>{choisi=null;maj()};
+addEventListener("resize",()=>{ciel();maj()});
+charge(SECOURS,"JPL Horizons");
+ciel();maj();actualise();
+setInterval(()=>{if(choisi===null)maj()},1000);
+setInterval(actualise,6*3600*1000);
+</script>
+</body>
+</html>
