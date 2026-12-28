@@ -1,0 +1,24 @@
+name: Mise à jour MMX
+on:
+  schedule:
+    - cron: "17 5 * * *"   # chaque jour à 05:17 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 maj_mmx.py
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || git commit -m "Données MMX"
+          git push
+      # un commit fait par une Action ne republie pas tout seul GitHub Pages
+      - run: gh api --method POST "repos/${{ github.repository }}/pages/builds" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
